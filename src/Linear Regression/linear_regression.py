@@ -4,18 +4,45 @@ import matplotlib.pyplot as plt
 
 
 class linear_regression():
-    def __init__(self, penalty=None, lmbda=0.01, method='gradient_descent', batch_size=None):
+    def __init__(self, penalty=None, lmbda=0.01, l1_ratio=0.5, method='gradient_descent', batch_size=None):
         """
         Parameters:
-        - penalty: None, 'l2' (Ridge), atau 'l1' (Lasso)
-        - lmbda: kekuatan regularisasi (float)
+        - penalty: None, 'l2' (Ridge), 'l1' (Lasso), atau 'elasticnet' (Elastic Net)
+        - lmbda: kekuatan regularisasi / alpha (float)
+        - l1_ratio: rasio campuran L1 pada Elastic Net (0 <= l1_ratio <= 1)
+                    l1_ratio = 1 -> L1 (Lasso), l1_ratio = 0 -> L2 (Ridge)
         - method: 'gradient_descent' atau 'normal_equation'
         - batch_size: None (Batch GD) atau int (Mini-Batch GD)
         """
-        self.penalty = penalty
+        self.penalty = penalty.lower() if isinstance(penalty, str) else penalty
         self.lmbda = lmbda
+        self.l1_ratio = l1_ratio
         self.method = method
         self.batch_size = batch_size
+
+    def _elastic_net_penalty(self, weights: np.array) -> tuple:
+        
+        w_no_bias = weights.copy()
+        w_no_bias[0] = 0.0
+
+        if self.penalty == 'l2':
+            penalty_loss = self.lmbda * np.sum(w_no_bias ** 2)
+            penalty_grad = 2 * self.lmbda * w_no_bias
+        elif self.penalty == 'l1':
+            penalty_loss = self.lmbda * np.sum(np.abs(w_no_bias))
+            penalty_grad = self.lmbda * np.sign(w_no_bias)
+        elif self.penalty in ('elasticnet', 'elastic_net'):
+            l1_term = self.l1_ratio * np.sum(np.abs(w_no_bias))
+            l2_term = 0.5 * (1.0 - self.l1_ratio) * np.sum(w_no_bias ** 2)
+            penalty_loss = self.lmbda * (l1_term + l2_term)
+            penalty_grad = self.lmbda * (
+                self.l1_ratio * np.sign(w_no_bias) + (1.0 - self.l1_ratio) * w_no_bias
+            )
+        else:
+            penalty_loss = 0.0
+            penalty_grad = np.zeros_like(weights)
+
+        return penalty_loss, penalty_grad
 
     def gradient_descend(self, features: np.array, target: np.array, weights: np.array, max_iter=10000, learning_rate=0.001, tol=1e-5):
         n = features.shape[0]
@@ -23,7 +50,6 @@ class linear_regression():
         rng = np.random.default_rng(42)
 
         for step in range(max_iter):
-            
             if self.batch_size is not None and self.batch_size < n:
                 indices = rng.choice(n, size=self.batch_size, replace=False)
                 X_batch = features[indices]
@@ -37,35 +63,24 @@ class linear_regression():
             predicted_values = X_batch @ weights
             error = predicted_values - y_batch
 
-            
+            # Hitung MSE loss
             mse_loss = np.mean(error ** 2)
             self.loss_history.append(mse_loss)
 
-            
-            w_penalty = weights.copy()
-            w_penalty[0] = 0.0
-
+            # Hitung gradien MSE + gradien penalti (L1 / L2 / Elastic Net)
             gradient = (2 / n_batch) * (X_batch.T @ error)
+            _, penalty_grad = self._elastic_net_penalty(weights)
+            gradient += penalty_grad
 
-            # Regularisasi L2 (Ridge)
-            if self.penalty == 'l2':
-                gradient += 2 * self.lmbda * w_penalty
-            # Regularisasi L1 (Lasso)
-            elif self.penalty == 'l1':
-                gradient += self.lmbda * np.sign(w_penalty)
-
-            
             if np.linalg.norm(gradient) < tol:
                 break
 
-            # Update weights setelah penalti ditambahkan ke gradient
             step_size = gradient * learning_rate
             weights = weights - step_size
 
         return weights
 
     def normal_equation(self, features: np.array, target: np.array):
-        
         d = features.shape[1]
         if self.penalty == 'l2':
             # (X^T X + n * lambda * I)^(-1) X^T y, dengan I[0,0] = 0 agar bias tidak diregularisasi
@@ -80,7 +95,18 @@ class linear_regression():
         self.features = np.column_stack([np.ones(features.shape[0]), features])
         self.target = target
 
-        if self.method == 'normal_equation':
+        # Jika method adalah 'normal_equation' tapi penalty mengandung L1 ('l1' atau 'elasticnet'),
+        # otomatis beralih ke Gradient Descent karena L1 tidak punya solusi closed-form.
+        use_normal_eq = (
+            self.method == 'normal_equation'
+            and self.penalty not in ('l1', 'elasticnet', 'elastic_net')
+        )
+
+        if self.method == 'normal_equation' and not use_normal_eq:
+            print(f"[Info] Penalty '{self.penalty}' tidak memiliki solusi closed-form (Normal Equation). "
+                  f"Otomatis beralih ke Gradient Descent.")
+
+        if use_normal_eq:
             self.weights = self.normal_equation(self.features, self.target)
             pred = self.features @ self.weights
             self.loss_history = [np.mean((pred - self.target) ** 2)]
