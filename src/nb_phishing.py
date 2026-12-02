@@ -1,28 +1,21 @@
-# Eksperimen Naive Bayes pada data phishing:
-# 1. sisihkan 20% data berlabel sebagai holdout (stratified, seed 42, sama seperti DTL)
-# 2. pilih konfigurasi dengan 5-fold CV pada 80% sisanya (metrik ROC AUC)
-# 3. bandingkan dengan scikit-learn di holdout
-# 4. latih ulang dengan seluruh data berlabel lalu buat submission Kaggle
-
 import argparse
 import os
 import pickle
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
+from pathlib import Path
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold, train_test_split
-
 from src.naive_bayes import NaiveBayes
-from src.nb_evaluation import compare_models, fit_scratch, plot_validation
+from src.nb_evaluation import compare_models, evaluate, fit_scratch, plot_validation
+from src.nb_selection import select_features
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATA = ROOT.parent / f"{ROOT.name}-local" / "kaggle-classification"
 DEFAULT_OUTPUT = ROOT / "output" / "naive_bayes"
 SEED = 42
 
-# Kandidat konfigurasi yang dibandingkan lewat cross validation
+# konfigurasi yang dibandingkan
 CONFIGS = [
     {"mode": mode, "log_numeric": log_numeric, "n_bins": n_bins, "max_corr": max_corr, "alpha": alpha}
     for mode, log_numeric, n_bins, max_corr in (
@@ -33,10 +26,14 @@ CONFIGS = [
         ("binning", True, 10, None),
         ("binning", True, 10, 0.9),
         ("binning", True, 20, None),
+        ("binning", True, 20, 0.9),
+        ("binning", True, 30, None),
+        ("binning", True, 30, 0.9),
+        ("binning", True, 50, None),
+        ("binning", True, 50, 0.9),
     )
     for alpha in (0.1, 1.0)
 ]
-
 
 def config_name(config):
     if config["mode"] == "binning":
@@ -47,7 +44,6 @@ def config_name(config):
         name += f", buang korelasi > {config['max_corr']}"
     return f"{name}, alpha={config['alpha']}"
 
-
 def load_data(data_dir):
     data_dir = Path(data_dir)
     train = pd.read_csv(data_dir / "train.csv", dtype={"id": str})
@@ -55,14 +51,12 @@ def load_data(data_dir):
     template = pd.read_csv(data_dir / "sample_submission.csv", dtype={"id": str})
     return train, test, template
 
-
-def cross_validate(frame, labels, n_splits=5):
-    folds = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=SEED)
+def cross_validate(frame, labels, folds):
     rows = []
     for config in CONFIGS:
         scores = []
-        for train_rows, valid_rows in folds.split(frame, labels):
-            # Preprocessor dilatih ulang di setiap fold, hanya dari bagian latih fold itu
+        for train_rows, valid_rows in folds:
+            # preprocessor dilatih ulang di setiap fold, hanya dari bagian latih fold itu
             train_part, valid_part = frame.iloc[train_rows], frame.iloc[valid_rows]
             prep, model = fit_scratch(train_part, labels.iloc[train_rows], config)
             prob = model.predict_proba(prep.transform(valid_part))[:, 1]
@@ -73,14 +67,13 @@ def cross_validate(frame, labels, n_splits=5):
 
 
 def make_submission(test, template, prob, threshold=None):
-    # Default: kirim peluang phishing. Isi sample_submission (0.5) menunjukkan format peluang.
-    # Jika ternyata Kaggle meminta label, isi threshold (misal 0.5) untuk mengirim 0/1.
     target = prob if threshold is None else (prob >= threshold).astype(int)
     by_id = pd.Series(target, index=test["id"])
     return template.assign(target=template["id"].map(by_id))
 
 
-def run_experiment(data_dir=DEFAULT_DATA, output_dir=DEFAULT_OUTPUT, threshold=None):
+def run_experiment(data_dir=DEFAULT_DATA, output_dir=DEFAULT_OUTPUT, threshold=None,
+                   use_selection=True):
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     train, test, template = load_data(data_dir)
@@ -89,22 +82,29 @@ def run_experiment(data_dir=DEFAULT_DATA, output_dir=DEFAULT_OUTPUT, threshold=N
     train_part, holdout, y_part, y_holdout = train_test_split(
         train, labels, test_size=0.2, random_state=SEED, stratify=labels
     )
-    cv_scores = cross_validate(train_part, y_part)
-    best = cv_scores["mean_roc_auc"].idxmax()
-    config = CONFIGS[best]  # urutan baris cv_scores sama dengan urutan CONFIGS
+    folds = list(StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED).split(train_part, y_part))
+    cv_scores = cross_validate(train_part, y_part, folds)
+    config = CONFIGS[cv_scores["mean_roc_auc"].idxmax()]  # urutan baris sama dengan CONFIGS
 
-    results = compare_models(train_part, y_part, holdout, y_holdout, config)
+    # forward selection memakai fold yang sama, holdout tidak ikut
+    selected, history = select_features(train_part, y_part, folds, config)
+    final_config = {**config, "keep": selected} if use_selection else config
+
+    results = compare_models(train_part, y_part, holdout, y_holdout, final_config)
+    base_prep, base_model = fit_scratch(train_part, y_part, config)
+    results["NB tanpa forward selection"] = evaluate(
+        y_holdout, base_model.predict_proba(base_prep.transform(holdout))[:, 1]
+    )
     metrics = pd.DataFrame([
         {"model": name, **{k: result[k] for k in ("roc_auc", "accuracy", "precision", "recall", "f1")}}
         for name, result in results.items()
     ])
 
-    # Model akhir: dilatih ulang dengan seluruh data berlabel
-    prep, model = fit_scratch(train, labels, config)
+    # model akhir dilatih ulang dengan seluruh data berlabel
+    prep, model = fit_scratch(train, labels, final_config)
     prob = model.predict_proba(prep.transform(test))[:, 1]
     submission = make_submission(test, template, prob, threshold)
 
-    # Simpan lalu muat ulang untuk memastikan hasil prediksi sama persis
     model.save(output_dir / "naive_bayes.pkl")
     with open(output_dir / "preprocessor.pkl", "wb") as file:
         pickle.dump(prep, file)
@@ -113,13 +113,15 @@ def run_experiment(data_dir=DEFAULT_DATA, output_dir=DEFAULT_OUTPUT, threshold=N
         restored_prep = pickle.load(file)
     same = np.array_equal(restored.predict_proba(restored_prep.transform(test))[:, 1], prob)
 
+    selection = pd.DataFrame(history)
     cv_scores.to_csv(output_dir / "cv_scores.csv", index=False)
+    selection.to_csv(output_dir / "feature_selection.csv", index=False)
     metrics.to_csv(output_dir / "metrics.csv", index=False)
     submission.to_csv(output_dir / "submission.csv", index=False)
     plot_validation(results, output_dir / "validation.png")
-    return {"config": config, "dropped": prep.dropped, "cv_scores": cv_scores,
-            "metrics": metrics, "results": results,
-            "submission": submission, "save_load_ok": same}
+    return {"config": config, "dropped": base_prep.dropped, "selected": selected,
+            "selection": selection, "cv_scores": cv_scores, "metrics": metrics,
+            "results": results, "submission": submission, "save_load_ok": same}
 
 
 def main():
@@ -129,11 +131,17 @@ def main():
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--threshold", type=float, default=None,
                         help="isi jika submission harus berupa label 0/1")
+    parser.add_argument("--no-selection", action="store_true",
+                        help="model akhir memakai semua fitur, tanpa forward selection")
     args = parser.parse_args()
 
-    run = run_experiment(args.data_dir, args.output_dir, args.threshold)
+    run = run_experiment(args.data_dir, args.output_dir, args.threshold, not args.no_selection)
     print(run["cv_scores"][["config", "mean_roc_auc", "std_roc_auc"]].to_string(index=False))
-    print(f"\nKonfigurasi terpilih: {run['config']}")
+    print(f"\nKonfigurasi terpilih: {config_name(run['config'])}")
+    print(f"Dibuang filter korelasi: {run['dropped'] or 'tidak ada'}")
+    print(f"\nForward selection memilih {len(run['selected'])} fitur:")
+    print(run["selection"].to_string(index=False))
+    print()
     print(run["metrics"].to_string(index=False))
     print(f"Save/load menghasilkan prediksi yang sama: {run['save_load_ok']}")
     print(f"Hasil tersimpan di {args.output_dir}")
