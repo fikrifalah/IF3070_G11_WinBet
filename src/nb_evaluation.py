@@ -1,4 +1,4 @@
-# perbandingan Naive Bayes biasa dengan yang pakai scikit-learn
+# perbandingan Naive Bayes from scratch dengan yang pakai scikit-learn
 import numpy as np
 from sklearn.impute import SimpleImputer
 from sklearn.metrics import (
@@ -13,6 +13,7 @@ def make_preprocessor(config):
     return NBPreprocessor(
         mode=config["mode"], log_numeric=config["log_numeric"],
         n_bins=config.get("n_bins") or 10, max_corr=config.get("max_corr"),
+        keep=config.get("keep"),
     )
 
 def fit_scratch(train_frame, y_train, config):

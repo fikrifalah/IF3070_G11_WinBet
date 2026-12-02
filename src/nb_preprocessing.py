@@ -1,11 +1,6 @@
-# Preprocessing data phishing untuk Naive Bayes.
-# Semua parameter (kolom kategori, kolom log, batas bin) dipelajari dari data latih saja,
-# lalu dipakai ulang untuk data validasi/test agar keduanya tidak tercampur.
-
 import numpy as np
 import pandas as pd
 
-# Flag biner dari kamus data. Daftar ini sama dengan yang dipakai branch DTL.
 CATEGORICAL_COLUMNS = (
     "alamat_ip", "token_https", "domain_punycode", "port_nonstandar",
     "tld_di_path", "tld_di_subdomain", "subdomain_abnormal", "awalan_akhiran",
@@ -15,51 +10,49 @@ CATEGORICAL_COLUMNS = (
     "event_onmouseover", "klik_kanan", "judul_kosong", "domain_di_judul",
     "domain_dengan_copyright", "domain_terdaftar_whois", "catatan_dns", "indeks_google",
 )
-# Kolom yang memakai -1 sebagai tanda "tidak diketahui".
 MISSING_SENTINELS = ("durasi_registrasi_domain", "usia_domain", "lalu_lintas_web")
 
 
 def read_features(frame):
     features = frame.drop(columns=["id", "target"], errors="ignore").copy()
     for column in MISSING_SENTINELS:
-        features[column] = features[column].replace(-1, np.nan)
+        if column in features:
+            features[column] = features[column].replace(-1, np.nan)
     return features
 
 
 class NBPreprocessor:
-    # mode "gaussian": fitur numerik tetap kontinu (likelihood Gaussian)
-    # mode "binning" : fitur numerik dipotong per kuantil lalu dianggap kategori
-    # max_corr  : jika diisi, buang fitur numerik yang korelasinya dengan fitur lain > max_corr
-    def __init__(self, mode="gaussian", log_numeric=True, max_levels=10, n_bins=10, max_corr=None):
+    # keep: jika diisi, hanya kolom ini yang dipakai (hasil forward selection)
+    def __init__(self, mode="gaussian", log_numeric=True, max_levels=10, n_bins=10, max_corr=None,
+                 keep=None):
         self.mode = mode
         self.log_numeric = log_numeric
         self.max_levels = max_levels
         self.n_bins = n_bins
         self.max_corr = max_corr
+        self.keep = keep
 
     def fit(self, frame):
         features = read_features(frame)
         self.columns = list(features.columns)
 
-        # Kolom hitungan dengan sedikit nilai unik (misal jumlah_at, jumlah_tilde) hampir
-        # konstan. Sebagai Gaussian variansinya mendekati 0, jadi lebih aman dijadikan kategori.
         self.cat_columns = [
             c for c in self.columns
             if c in CATEGORICAL_COLUMNS or features[c].nunique() <= self.max_levels
         ]
         self.num_columns = [c for c in self.columns if c not in self.cat_columns]
 
-        # Banyak fitur hitungan berekor panjang (lalu_lintas_web sampai jutaan).
-        # log1p membuat sebarannya lebih mirip normal dan skalanya tidak terlalu jauh.
         self.log_columns = []
         if self.log_numeric:
             self.log_columns = [c for c in self.num_columns if features[c].min() >= 0]
 
-        # Feature selection (unsupervised, salindia §1.5.2): dari dua fitur yang berkorelasi
-        # kuat, simpan satu saja. Naive Bayes menganggap fitur saling independen, jadi fitur
-        # kembar membuat bukti yang sama terhitung dua kali.
         self.dropped = []
-        if self.max_corr is not None:
+        if self.keep is not None:
+            # kolom hasil forward selection sudah lolos filter korelasi di setiap fold
+            self.columns = [c for c in self.columns if c in self.keep]
+            self.cat_columns = [c for c in self.cat_columns if c in self.keep]
+            self.num_columns = [c for c in self.num_columns if c in self.keep]
+        elif self.max_corr is not None:
             corr = pd.DataFrame(self._numeric(features)).corr().abs()
             kept = []
             for c in self.num_columns:
