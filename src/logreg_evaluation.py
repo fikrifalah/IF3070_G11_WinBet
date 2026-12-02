@@ -141,6 +141,63 @@ def fit_mini_batches(params, X_fit, y_fit):
     return models
 
 
+def fit_adam(params, X_fit, y_fit):
+    """Melatih konfigurasi terbaik dengan Adam."""
+    return LogisticRegression(
+        optimizer="adam", batch_size=None, learning_rate=0.1, n_epochs=500,
+        random_state=42, **params,
+    ).fit(X_fit, y_fit)
+
+
+def optimizer_table(models, converged, X_valid, y_valid):
+    """Membandingkan hasil tiap optimizer pada konfigurasi terbaik."""
+    lowest = min(min(model.loss_history_) for model in models.values())
+    rows = []
+    for name, model in models.items():
+        losses = np.array(model.loss_history_)
+        reached = np.flatnonzero(losses <= lowest + 1e-4)
+        probabilities = model.predict_proba(X_valid)[:, 1]
+        difference = np.abs(probabilities - converged["baseline_probabilities"])
+        rows.append({
+            "optimizer": name,
+            "learning_rate": model.learning_rate,
+            "final_loss": losses[-1],
+            "first_epoch_near_lowest": reached[0] + 1 if len(reached) else None,
+            "holdout_roc_auc": roc_auc_score(y_valid, probabilities),
+            "zero_coefficients": int(np.sum(model.coef_ == 0)),
+            "max_probability_diff_sklearn": difference.max(),
+        })
+    table = pd.DataFrame(rows)
+    table["first_epoch_near_lowest"] = table["first_epoch_near_lowest"].astype("Int64")
+    return table
+
+
+def plot_optimizer_loss(models, optimum, path):
+    """Menggambar loss dan selisihnya terhadap loss optimum tiap optimizer."""
+    figure, axes = plt.subplots(1, 2, figsize=(11, 4.4))
+    for (name, model), color in zip(models.items(), (BLUE, ORANGE)):
+        losses = np.array(model.loss_history_)
+        epochs = np.arange(1, len(losses) + 1)
+        axes[0].plot(epochs, losses, color=color, linewidth=2,
+                     label=f"{name} (learning rate {model.learning_rate:g})")
+        axes[1].plot(epochs, np.maximum(losses - optimum, 1e-8), color=color, linewidth=2)
+    axes[0].axhline(optimum, color=MUTED, linestyle="--", linewidth=1,
+                    label=f"Loss optimum ({optimum:.5f})")
+    axes[1].set_yscale("log")
+    for axis, title, label in zip(
+        axes,
+        ("Loss per epoch SGA dan Adam", "Selisih terhadap loss optimum"),
+        ("Loss pada data latih", "Loss dikurangi loss optimum"),
+    ):
+        axis.set_xscale("log")
+        axis.set_xticks([1, 10, 100, 500], ["1", "10", "100", "500"])
+        axis.minorticks_off()
+        axis.set(xlabel="Epoch (skala log)", ylabel=label, xlim=(1, 500), title=title)
+    handles, labels = axes[0].get_legend_handles_labels()
+    figure.legend(handles, labels, loc="lower center", ncol=3, bbox_to_anchor=(0.5, -0.1))
+    save(figure, path)
+
+
 def plot_roc(pair, y_valid, path):
     """Menggambar kurva ROC kedua model."""
     figure, axis = plt.subplots(figsize=(5.5, 5.5))
@@ -268,8 +325,8 @@ def plot_ablation(ablation, path):
     names = ablation["preprocessing"].replace(ABLATION_LABELS)
     figure, axis = plt.subplots(figsize=(10, 4.8))
     for column, color, label, offset, alignment in (
-        ("cv_roc_auc", BLUE, "CV AUC", 8, "bottom"),
-        ("holdout_roc_auc", ORANGE, "Holdout AUC", -8, "top"),
+        ("cv_roc_auc", BLUE, "CV AUC", 10, "bottom"),
+        ("holdout_roc_auc", ORANGE, "Holdout AUC", -10, "top"),
     ):
         axis.plot(positions, ablation[column], color=color, linewidth=1, marker="o",
                   markersize=8, label=label)
@@ -314,6 +371,12 @@ def run_evaluation(data_dir, output_dir):
          agreement_table({best_penalty: converged}, "konvergen penuh")],
         ignore_index=True,
     )
+    # optimizer
+    optimizers = {"SGA": best["custom"], "Adam": fit_adam(best["params"], X_fit, y_train)}
+    comparison = optimizer_table(optimizers, converged, X_holdout, y_valid)
+    optimum = min(
+        min(model.loss_history_) for model in (*optimizers.values(), converged["custom"])
+    )
 
     # gambar
     plots_dir = output_dir / "plots"
@@ -327,7 +390,9 @@ def run_evaluation(data_dir, output_dir):
     plot_top_coefficients(best["custom"], preprocessor.feature_names_, plots_dir / "top_coefficients.png")
     plot_regularization(cv_results, best_rows, plots_dir / "regularization.png")
     plot_ablation(ablation, plots_dir / "ablation.png")
-    return agreement
+    comparison.to_csv(output_dir / "optimizer_comparison.csv", index=False)
+    plot_optimizer_loss(optimizers, optimum, plots_dir / "optimizer_loss.png")
+    return agreement, comparison
 
 
 def main():
@@ -339,8 +404,9 @@ def main():
     parser.add_argument("--data-dir", type=Path, default=root.parent / f"{root.name}-local" / "kaggle-classification")
     parser.add_argument("--output-dir", type=Path, default=root / "output" / "LogReg")
     args = parser.parse_args()
-    agreement = run_evaluation(args.data_dir, args.output_dir)
+    agreement, comparison = run_evaluation(args.data_dir, args.output_dir)
     print(agreement.to_string(index=False))
+    print(comparison.to_string(index=False))
     print(f"Hasil tersimpan di {args.output_dir}")
 
 
