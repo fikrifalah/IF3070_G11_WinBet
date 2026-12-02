@@ -1,4 +1,6 @@
 from numbers import Integral
+from pathlib import Path
+import pickle
 
 import numpy as np
 
@@ -150,3 +152,21 @@ class LogisticRegression:
     def predict(self, X):
         """Memprediksi kelas dengan threshold."""
         return (self.predict_proba(X)[:, 1] >= self.threshold).astype(int)
+
+    def save(self, path):
+        """Menyimpan model terlatih ke file pickle."""
+        if not hasattr(self, "coef_"):
+            raise ValueError("Latih model sebelum menyimpannya")
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("wb") as file:
+            pickle.dump(self, file, protocol=pickle.HIGHEST_PROTOCOL)
+
+    @classmethod
+    def load(cls, path):
+        """Memuat model dari file pickle yang tepercaya."""
+        with Path(path).open("rb") as file:
+            model = pickle.load(file)
+        if not isinstance(model, cls):
+            raise TypeError("File tidak berisi LogisticRegression")
+        return model
