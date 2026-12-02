@@ -123,3 +123,79 @@ class LogisticRegressionTests(unittest.TestCase):
             LogisticRegression().predict(self.X)
         with self.assertRaises(ValueError):
             LogisticRegression().fit(self.X, np.where(self.y == 1, 2, 0))
+
+
+class AdamTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.X, cls.y = _synthetic_data()
+
+    def test_unknown_optimizer_is_rejected(self):
+        with self.assertRaises(ValueError):
+            LogisticRegression(optimizer="momentum")
+
+    def test_final_loss_is_not_above_sga(self):
+        settings = dict(learning_rate=0.1, n_epochs=200, batch_size=None, lam=10.0)
+        for penalty in (None, "l1", "l2"):
+            with self.subTest(penalty=penalty):
+                sga = LogisticRegression(penalty=penalty, **settings).fit(self.X, self.y)
+                adam = LogisticRegression(
+                    optimizer="adam", penalty=penalty, **settings
+                ).fit(self.X, self.y)
+                self.assertLessEqual(adam.loss_history_[-1], sga.loss_history_[-1])
+
+    def test_coefficients_match_sklearn_saga(self):
+        lam = 10.0
+        for penalty, l1_ratio in (("l1", None), ("l2", None), ("elasticnet", 0.5)):
+            with self.subTest(penalty=penalty):
+                model = LogisticRegression(
+                    optimizer="adam", penalty=penalty, lam=lam, l1_ratio=0.5,
+                    learning_rate=0.1, n_epochs=500, batch_size=None,
+                ).fit(self.X, self.y)
+                reference = SklearnLogisticRegression(
+                    solver="saga", C=1 / lam, penalty=penalty, l1_ratio=l1_ratio,
+                    max_iter=100_000, tol=1e-10, random_state=42,
+                ).fit(self.X, self.y)
+                np.testing.assert_allclose(model.coef_, reference.coef_[0], atol=1e-6)
+                self.assertAlmostEqual(model.intercept_, reference.intercept_[0], places=6)
+
+    def test_elasticnet_limits_match_l1_and_l2(self):
+        settings = dict(optimizer="adam", learning_rate=0.1, n_epochs=30, batch_size=32, lam=5.0)
+        for penalty, l1_ratio in (("l1", 1.0), ("l2", 0.0)):
+            with self.subTest(penalty=penalty):
+                plain = LogisticRegression(penalty=penalty, **settings).fit(self.X, self.y)
+                elastic = LogisticRegression(
+                    penalty="elasticnet", l1_ratio=l1_ratio, **settings
+                ).fit(self.X, self.y)
+                np.testing.assert_array_equal(elastic.coef_, plain.coef_)
+                self.assertEqual(elastic.intercept_, plain.intercept_)
+
+    def test_huge_lam_zeroes_coefficients_and_keeps_intercept_at_log_odds(self):
+        positive_share = self.y.mean()
+        log_odds = np.log(positive_share / (1 - positive_share))
+        model = LogisticRegression(
+            optimizer="adam", penalty="l1", lam=1e6, learning_rate=0.1, n_epochs=500,
+            batch_size=None,
+        ).fit(self.X, self.y)
+        self.assertEqual(model.coef_.tolist(), [0.0] * 5)
+        self.assertAlmostEqual(model.intercept_, log_odds, places=6)
+
+    def test_same_random_state_and_refit_give_identical_weights(self):
+        first = LogisticRegression(optimizer="adam", n_epochs=5, random_state=7).fit(self.X, self.y)
+        second = LogisticRegression(optimizer="adam", n_epochs=5, random_state=7).fit(self.X, self.y)
+        other = LogisticRegression(optimizer="adam", n_epochs=5, random_state=8).fit(self.X, self.y)
+        np.testing.assert_array_equal(first.coef_, second.coef_)
+        self.assertEqual(first.intercept_, second.intercept_)
+        self.assertFalse(np.array_equal(first.coef_, other.coef_))
+        np.testing.assert_array_equal(second.fit(self.X, self.y).coef_, first.coef_)
+
+    def test_save_load_preserves_predict_proba(self):
+        model = LogisticRegression(
+            optimizer="adam", penalty="elasticnet", lam=5.0, n_epochs=10
+        ).fit(self.X, self.y)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "models" / "logreg_adam.pkl"
+            model.save(path)
+            loaded = LogisticRegression.load(path)
+        self.assertEqual(loaded.optimizer, "adam")
+        np.testing.assert_array_equal(loaded.predict_proba(self.X), model.predict_proba(self.X))

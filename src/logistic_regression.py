@@ -21,7 +21,7 @@ def _sigmoid(z):
 
 
 class LogisticRegression:
-    """Regresi logistik biner dengan mini-batch SGA."""
+    """Regresi logistik biner dengan mini-batch SGA atau Adam."""
 
     def __init__(
         self,
@@ -36,8 +36,16 @@ class LogisticRegression:
         lam=0.0,
         l1_ratio=0.5,
         record_history=False,
+        optimizer="sga",
+        beta1=0.9,
+        beta2=0.999,
+        epsilon=1e-8,
     ):
         """Menyimpan hyperparameter."""
+        if optimizer not in ("sga", "adam"):
+            raise ValueError('optimizer harus "sga" atau "adam"')
+        if not (0 <= beta1 < 1 and 0 <= beta2 < 1) or epsilon <= 0:
+            raise ValueError("beta1 dan beta2 harus di antara 0 dan 1, epsilon harus positif")
         if penalty not in (None, "l1", "l2", "elasticnet"):
             raise ValueError('penalty harus None, "l1", "l2", atau "elasticnet"')
         if lam < 0:
@@ -61,9 +69,13 @@ class LogisticRegression:
         self.lam = lam
         self.l1_ratio = l1_ratio
         self.record_history = record_history
+        self.optimizer = optimizer
+        self.beta1 = beta1
+        self.beta2 = beta2
+        self.epsilon = epsilon
 
     def fit(self, X, y):
-        """Melatih model dengan mini-batch SGA."""
+        """Melatih model dengan mini-batch SGA atau Adam."""
         X = _as_matrix(X)
         y = np.asarray(y, dtype=float)
         if not X.shape[0] or not X.shape[1]:
@@ -81,6 +93,10 @@ class LogisticRegression:
         self.intercept_ = 0.0
         self.coef_ = np.zeros(X.shape[1])
         self.loss_history_ = []
+        # state Adam
+        self._adam_step = 0
+        self._first_moment = np.zeros(X.shape[1] + 1)
+        self._second_moment = np.zeros(X.shape[1] + 1)
         param_history = [np.r_[self.intercept_, self.coef_]]
 
         for _ in range(self.n_epochs):
@@ -116,19 +132,37 @@ class LogisticRegression:
         scale = self.lam / self.n_samples_
         return scale * rho, scale * (1.0 - rho)
 
+    def _adam(self, gradient):
+        """Menghitung arah dan ukuran langkah Adam."""
+        # sumber: Kingma & Ba (2015), Adam: A Method for Stochastic Optimization
+        self._adam_step += 1
+        self._first_moment = self.beta1 * self._first_moment + (1 - self.beta1) * gradient
+        self._second_moment = self.beta2 * self._second_moment + (1 - self.beta2) * gradient ** 2
+        first = self._first_moment / (1 - self.beta1 ** self._adam_step)
+        second = self._second_moment / (1 - self.beta2 ** self._adam_step)
+        return first, self.learning_rate / (np.sqrt(second) + self.epsilon)
+
     def _step(self, X, y):
         """Memperbarui bobot dan bias dari satu mini-batch."""
         error = y - self._probability(X)
         l1, l2 = self._penalty_strengths()
+        # gradien
+        coef_direction = X.T @ error / len(y) - l2 * self.coef_
+        bias_direction = float(error.mean())
+        coef_rate = bias_rate = self.learning_rate
+        if self.optimizer == "adam":
+            direction, rate = self._adam(np.r_[bias_direction, coef_direction])
+            bias_direction, coef_direction = float(direction[0]), direction[1:]
+            bias_rate, coef_rate = float(rate[0]), rate[1:]
         # update bobot
-        self.coef_ += self.learning_rate * (X.T @ error / len(y) - l2 * self.coef_)
+        self.coef_ += coef_rate * coef_direction
         if l1 > 0:
             # soft-thresholding
             # sumber: Parikh & Boyd (2014), Proximal Algorithms
-            shrunk = np.abs(self.coef_) - self.learning_rate * l1
+            shrunk = np.abs(self.coef_) - coef_rate * l1
             self.coef_ = np.sign(self.coef_) * np.maximum(shrunk, 0.0)
         # update bias
-        self.intercept_ += self.learning_rate * float(error.mean())
+        self.intercept_ += bias_rate * bias_direction
 
     def _loss(self, X, y):
         """Menghitung log-loss ditambah penalti."""
