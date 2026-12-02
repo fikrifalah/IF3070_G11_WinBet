@@ -36,8 +36,12 @@ class LogisticRegression:
         record_history=False,
     ):
         """Menyimpan hyperparameter."""
-        if penalty is not None:
-            raise NotImplementedError("Regularisasi belum diimplementasikan")
+        if penalty not in (None, "l1", "l2", "elasticnet"):
+            raise ValueError('penalty harus None, "l1", "l2", atau "elasticnet"')
+        if lam < 0:
+            raise ValueError("lam harus non-negatif")
+        if not 0 <= l1_ratio <= 1:
+            raise ValueError("l1_ratio harus berada di antara 0 dan 1")
         if learning_rate <= 0:
             raise ValueError("learning_rate harus positif")
         if not isinstance(n_epochs, Integral) or n_epochs < 1:
@@ -69,6 +73,7 @@ class LogisticRegression:
 
         rng = np.random.default_rng(self.random_state)
         n_samples = len(X)
+        self.n_samples_ = n_samples
         batch_size = n_samples if self.batch_size is None else min(self.batch_size, n_samples)
         # inisialisasi bobot
         self.intercept_ = 0.0
@@ -100,18 +105,37 @@ class LogisticRegression:
         """Menghitung probabilitas kelas 1."""
         return _sigmoid(self.intercept_ + X @ self.coef_)
 
+    def _penalty_strengths(self):
+        """Menghitung kekuatan penalti L1 dan L2."""
+        if self.penalty is None:
+            return 0.0, 0.0
+        # sumber: Zou & Hastie (2005)
+        rho = {"l1": 1.0, "l2": 0.0, "elasticnet": self.l1_ratio}[self.penalty]
+        scale = self.lam / self.n_samples_
+        return scale * rho, scale * (1.0 - rho)
+
     def _step(self, X, y):
         """Memperbarui bobot dan bias dari satu mini-batch."""
         error = y - self._probability(X)
+        l1, l2 = self._penalty_strengths()
         # update bobot
-        self.coef_ += self.learning_rate * (X.T @ error) / len(y)
+        self.coef_ += self.learning_rate * (X.T @ error / len(y) - l2 * self.coef_)
+        if l1 > 0:
+            # soft-thresholding
+            # sumber: Parikh & Boyd (2014), Proximal Algorithms
+            shrunk = np.abs(self.coef_) - self.learning_rate * l1
+            self.coef_ = np.sign(self.coef_) * np.maximum(shrunk, 0.0)
         # update bias
         self.intercept_ += self.learning_rate * float(error.mean())
 
     def _loss(self, X, y):
-        """Menghitung log-loss."""
+        """Menghitung log-loss ditambah penalti."""
         p = np.clip(self._probability(X), 1e-15, 1 - 1e-15)
-        return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
+        l1, l2 = self._penalty_strengths()
+        # penalti
+        # sumber: Hastie, Tibshirani & Friedman (2009), The Elements of Statistical Learning
+        penalty = l1 * np.abs(self.coef_).sum() + l2 / 2 * np.square(self.coef_).sum()
+        return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)) + penalty)
 
     def predict_proba(self, X):
         """Mengembalikan probabilitas kelas 0 dan kelas 1."""
