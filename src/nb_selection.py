@@ -1,3 +1,4 @@
+# Selective Naive Bayes. Referensi: Langley & Sage, 1994, "Induction of Selective Bayesian Classifiers"
 import numpy as np
 from sklearn.metrics import roc_auc_score
 
