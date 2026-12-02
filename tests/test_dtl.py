@@ -14,6 +14,15 @@ class CARTTests(unittest.TestCase):
         model = CARTClassifier(max_depth=1).fit([[20], [30], [70], [80]], [0, 0, 1, 1])
         self.assertEqual(model.predict([[50], [51]]).tolist(), [0, 1])
 
+    def test_minimum_leaf_counts_missing_rows_in_the_chosen_branch(self):
+        X = [[0], [0], [10], [None]]
+        model = CARTClassifier(max_depth=1, min_samples_leaf=2).fit(X, [0, 0, 1, 1])
+        self.assertEqual(model.predict([[0], [10], [None]]).tolist(), [0, 1, 1])
+
+    def test_minimum_leaf_prevents_splitting_off_one_training_row(self):
+        model = CARTClassifier(max_depth=1, min_samples_leaf=3).fit([[0], [1], [2], [3]], [0, 0, 0, 1])
+        np.testing.assert_array_equal(model.predict_proba([[0], [3]])[:, 1], [0.25, 0.25])
+
     def test_categorical_split_groups_multiple_values(self):
         model = CARTClassifier(max_depth=1).fit(
             [["a"], ["b"], ["c"], ["d"]], ["sah", "phishing", "phishing", "sah"]

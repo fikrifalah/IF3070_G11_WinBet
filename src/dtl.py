@@ -46,11 +46,14 @@ def _as_matrix(features):
 class CARTClassifier:
     """Pohon Gini untuk klasifikasi biner dengan fitur numerik dan kategori."""
 
-    def __init__(self, max_depth=12, categorical_features=()):
+    def __init__(self, max_depth=12, categorical_features=(), min_samples_leaf=1):
         if not isinstance(max_depth, Integral) or max_depth < 0:
             raise ValueError("max_depth harus bilangan bulat non-negatif")
+        if not isinstance(min_samples_leaf, Integral) or min_samples_leaf < 1:
+            raise ValueError("min_samples_leaf harus bilangan bulat positif")
         self.max_depth = max_depth
         self.categorical_features = tuple(categorical_features)
+        self.min_samples_leaf = min_samples_leaf
 
     def fit(self, X, y):
         """Latih model. Nilai kosong ditulis sebagai None atau NaN."""
@@ -177,7 +180,8 @@ class CARTClassifier:
         left_positive = np.stack([positive, positive + missing_positive])
         right_size = total - left_size
         right_positive = total_positive - left_positive
-        valid = (left_size > 0) & (right_size > 0)
+        minimum = getattr(self, "min_samples_leaf", 1)
+        valid = (left_size >= minimum) & (right_size >= minimum)
 
         # Gini tiap anak dikali ukuran anak. Pembagi total sama untuk seluruh kandidat.
         left = np.divide(
