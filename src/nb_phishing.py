@@ -82,7 +82,7 @@ def run_experiment(data_dir=DEFAULT_DATA, output_dir=DEFAULT_OUTPUT):
     selected, history = select_features(train_part, y_part, folds, config)
     final_config = {**config, "keep": selected}
 
-    results = compare_models(train_part, y_part, holdout, y_holdout, final_config)
+    results, holdout_prep, holdout_model = compare_models(train_part, y_part, holdout, y_holdout, final_config)
     base_prep, base_model = fit_scratch(train_part, y_part, config)
     results["NB tanpa forward selection"] = evaluate(
         y_holdout, base_model.predict_proba(base_prep.transform(holdout))[:, 1]
@@ -103,7 +103,8 @@ def run_experiment(data_dir=DEFAULT_DATA, output_dir=DEFAULT_OUTPUT):
     submission.to_csv(output_dir / "submission.csv", index=False)
     return {"config": config, "dropped": base_prep.dropped, "selected": selected,
             "selection": pd.DataFrame(history), "cv_scores": cv_scores, "metrics": metrics,
-            "results": results, "submission": submission}
+            "results": results, "submission": submission, "holdout": holdout,
+            "y_holdout": y_holdout, "holdout_prep": holdout_prep, "holdout_model": holdout_model}
 
 
 if __name__ == "__main__":

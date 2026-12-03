@@ -71,6 +71,7 @@ def evaluate(y_true, prob, threshold=0.5):
         "f1": f1_score(y_true, pred, zero_division=0),
         "confusion_matrix": confusion_matrix(y_true, pred, labels=[0, 1]),
         "roc_curve": roc_curve(y_true, prob)[:2],
+        "prob": prob,
     }
 
 
@@ -78,10 +79,11 @@ def compare_models(train_frame, y_train, valid_frame, y_valid, config):
     prep, scratch = fit_scratch(train_frame, y_train, config)
     X_train, X_valid = prep.transform(train_frame), prep.transform(valid_frame)
     library = SklearnNB(config["alpha"], prep.categorical_index()).fit(X_train, y_train)
-    return {
+    results = {
         "NB from scratch": evaluate(y_valid, scratch.predict_proba(X_valid)[:, 1]),
         "scikit-learn": evaluate(y_valid, library.predict_proba(X_valid)[:, 1]),
     }
+    return results, prep, scratch
 
 
 def plot_validation(results):
