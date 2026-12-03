@@ -130,7 +130,7 @@ def main():
     parser = argparse.ArgumentParser(
         description="Buat video kontur log-loss dan lintasan parameter Logistic Regression."
     )
-    parser.add_argument("--data-dir", type=Path, default=root.parent / f"{root.name}-local" / "kaggle-classification")
+    parser.add_argument("--data-dir", type=Path, default=root / "src" / "data" / "classification")
     parser.add_argument("--output-dir", type=Path, default=root / "output" / "Logistic Regression" / "plots")
     args = parser.parse_args()
     x, y = read_feature(args.data_dir)

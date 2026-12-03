@@ -233,7 +233,7 @@ def run_ranking(data_dir, output_dir):
 def main():
     root = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(description="Evaluasi CART proyeksi dan ekspor kandidat Kaggle.")
-    parser.add_argument("--data-dir", type=Path, default=root.parent / f"{root.name}-local" / "kaggle-classification")
+    parser.add_argument("--data-dir", type=Path, default=root / "src" / "data" / "classification")
     parser.add_argument("--output-dir", type=Path, default=root / "output" / "DTL")
     args = parser.parse_args()
     print(run_ranking(args.data_dir, args.output_dir).to_string(index=False))
