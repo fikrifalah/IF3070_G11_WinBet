@@ -6,8 +6,8 @@ from sklearn.metrics import (
 )
 from sklearn.naive_bayes import CategoricalNB, GaussianNB
 from sklearn.preprocessing import OrdinalEncoder
-from src.naive_bayes import NaiveBayes
-from src.nb_preprocessing import NBPreprocessor
+from naive_bayes import NaiveBayes
+from nb_preprocessing import NBPreprocessor
 
 def make_preprocessor(config):
     return NBPreprocessor(

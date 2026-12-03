@@ -2,7 +2,7 @@
 import numpy as np
 from sklearn.metrics import roc_auc_score
 
-from src.nb_evaluation import fit_scratch
+from nb_evaluation import fit_scratch
 
 def fold_log_odds(frame, labels, folds, config):
     parts = []

@@ -1,3 +1,4 @@
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -7,10 +8,12 @@ import pandas as pd
 from sklearn.model_selection import StratifiedKFold
 from sklearn.naive_bayes import GaussianNB
 
-from src.naive_bayes import NaiveBayes
-from src.nb_bonus import mutual_information
-from src.nb_preprocessing import NBPreprocessor
-from src.nb_selection import select_features
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "Naive Bayes"))
+
+from naive_bayes import NaiveBayes
+from nb_bonus import mutual_information
+from nb_preprocessing import NBPreprocessor
+from nb_selection import select_features
 
 TENNIS = [
     ["sunny", "hot", "high", "false", "no"],

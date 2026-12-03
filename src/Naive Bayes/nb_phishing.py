@@ -4,14 +4,13 @@ import pandas as pd
 from pathlib import Path
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold, train_test_split
-from src.nb_evaluation import compare_models, evaluate, fit_scratch
-from src.nb_selection import select_features
+from nb_evaluation import compare_models, evaluate, fit_scratch
+from nb_selection import select_features
 
-ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_DATA = Path(os.environ.get(
-    "WINBET_PHISHING_DATA", ROOT.parent / f"{ROOT.name}-local" / "kaggle-classification"
-))
-DEFAULT_OUTPUT = ROOT / "output" / "naive_bayes"
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+DEFAULT_DATA = Path(os.environ.get("WINBET_PHISHING_DATA", HERE))
+DEFAULT_OUTPUT = ROOT / "output" / "Naive Bayes"
 SEED = 42
 
 # konfigurasi yang dibandingkan
