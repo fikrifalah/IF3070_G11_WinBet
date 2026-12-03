@@ -401,7 +401,7 @@ def main():
     parser = argparse.ArgumentParser(
         description="Buat tabel dan gambar evaluasi Logistic Regression phishing."
     )
-    parser.add_argument("--data-dir", type=Path, default=root.parent / f"{root.name}-local" / "kaggle-classification")
+    parser.add_argument("--data-dir", type=Path, default=root / "src" / "data" / "classification")
     parser.add_argument("--output-dir", type=Path, default=root / "output" / "Logistic Regression")
     args = parser.parse_args()
     agreement, comparison = run_evaluation(args.data_dir, args.output_dir)

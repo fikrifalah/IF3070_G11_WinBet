@@ -158,7 +158,7 @@ def run_experiment(data_dir, output_dir):
 def main():
     root = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(description="Evaluasi dan buat kandidat submission DTL phishing.")
-    parser.add_argument("--data-dir", type=Path, default=root.parent / f"{root.name}-local" / "kaggle-classification")
+    parser.add_argument("--data-dir", type=Path, default=root / "src" / "data" / "classification")
     parser.add_argument("--output-dir", type=Path, default=root / "output" / "DTL")
     args = parser.parse_args()
     depth, scores, metrics = run_experiment(args.data_dir, args.output_dir)
