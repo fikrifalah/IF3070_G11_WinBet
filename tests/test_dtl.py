@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from src.dtl import CARTClassifier
-from src.dtl_evaluation import compare_models
+from src.dtl.dtl_evaluation import compare_models
 
 
 class CARTTests(unittest.TestCase):
@@ -111,7 +111,7 @@ class ComparisonTests(unittest.TestCase):
 
 class SubmissionTests(unittest.TestCase):
     def test_submission_matches_test_probabilities_to_template_ids(self):
-        from src.dtl_phishing import make_submission
+        from src.dtl.dtl_phishing import make_submission
 
         test_ids = pd.Series(["0002", "0001"])
         template = pd.DataFrame({"id": ["0001", "0002"], "target": [0.5, 0.5]})
@@ -119,7 +119,7 @@ class SubmissionTests(unittest.TestCase):
         self.assertEqual(submission.to_dict("list"), {"id": ["0001", "0002"], "target": [0.8, 0.2]})
 
     def test_submission_rejects_different_ids_and_invalid_probabilities(self):
-        from src.dtl_phishing import make_submission
+        from src.dtl.dtl_phishing import make_submission
 
         test_ids = pd.Series(["0001", "0002"])
         template = pd.DataFrame({"id": ["0001", "0003"], "target": [0.5, 0.5]})

@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 
 from src.dtl import CARTClassifier
-from src.dtl_bonus import evaluate_thresholds, plot_tree, prune_cart
+from src.dtl.dtl_bonus import evaluate_thresholds, plot_tree, prune_cart
 
 
 class DTLBonusTests(unittest.TestCase):

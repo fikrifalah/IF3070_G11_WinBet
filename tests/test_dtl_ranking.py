@@ -8,7 +8,7 @@ import pandas as pd
 
 class ProjectedCARTTests(unittest.TestCase):
     def test_probabilities_follow_the_projection_and_survive_save_load(self):
-        from src.dtl_ranking import ProjectedCART
+        from src.dtl.dtl_ranking import ProjectedCART
 
         values = np.arange(48, dtype=float)
         features = pd.DataFrame({
