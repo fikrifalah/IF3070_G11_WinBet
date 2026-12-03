@@ -13,8 +13,8 @@ import pandas as pd
 from matplotlib.animation import FFMpegWriter, FuncAnimation
 from sklearn.model_selection import train_test_split
 
-from src.LogReg.logistic_regression import LogisticRegression
-from src.LogReg.logreg_evaluation import AQUA, BLUE, GRID, INK, ORANGE, apply_style
+from src.LogisticRegression.logistic_regression import LogisticRegression
+from src.LogisticRegression.logreg_evaluation import AQUA, BLUE, GRID, INK, ORANGE, apply_style
 
 
 FEATURE = "peringkat_halaman"
@@ -131,7 +131,7 @@ def main():
         description="Buat video kontur log-loss dan lintasan parameter Logistic Regression."
     )
     parser.add_argument("--data-dir", type=Path, default=root.parent / f"{root.name}-local" / "kaggle-classification")
-    parser.add_argument("--output-dir", type=Path, default=root / "output" / "LogReg" / "plots")
+    parser.add_argument("--output-dir", type=Path, default=root / "output" / "Logistic Regression" / "plots")
     args = parser.parse_args()
     x, y = read_feature(args.data_dir)
     results = make_video(x, y, args.output_dir)

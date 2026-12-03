@@ -10,7 +10,7 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import StratifiedKFold, train_test_split
 
-from src.LogReg.logistic_regression import LogisticRegression
+from src.LogisticRegression.logistic_regression import LogisticRegression
 
 
 SENTINEL_COLUMNS = ("usia_domain", "durasi_registrasi_domain")
@@ -351,7 +351,7 @@ def main():
         description="Evaluasi dan buat kandidat submission Logistic Regression phishing."
     )
     parser.add_argument("--data-dir", type=Path, default=root.parent / f"{root.name}-local" / "kaggle-classification")
-    parser.add_argument("--output-dir", type=Path, default=root / "output" / "LogReg")
+    parser.add_argument("--output-dir", type=Path, default=root / "output" / "Logistic Regression")
     args = parser.parse_args()
     best, cv_results, metrics, ablation = run_experiment(args.data_dir, args.output_dir)
     print(cv_results.sort_values("mean_roc_auc", ascending=False).head(10).to_string(index=False))
@@ -362,6 +362,6 @@ def main():
 
 
 if __name__ == "__main__":
-    from src.LogReg.logreg_phishing import main as run_main
+    from src.LogisticRegression.logreg_phishing import main as run_main
 
     run_main()

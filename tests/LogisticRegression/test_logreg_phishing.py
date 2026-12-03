@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from src.LogReg.logreg_phishing import Preprocessor, fit_pca
+from src.LogisticRegression.logreg_phishing import Preprocessor, fit_pca
 
 
 def _synthetic_frame(seed, rows=200):

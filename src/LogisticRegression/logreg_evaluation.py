@@ -15,8 +15,8 @@ from sklearn.linear_model import LogisticRegression as SklearnLogisticRegression
 from sklearn.metrics import confusion_matrix, roc_auc_score, roc_curve
 from sklearn.model_selection import train_test_split
 
-from src.LogReg.logistic_regression import LogisticRegression
-from src.LogReg.logreg_phishing import CANDIDATES, Preprocessor, evaluate, new_model, read_features
+from src.LogisticRegression.logistic_regression import LogisticRegression
+from src.LogisticRegression.logreg_phishing import CANDIDATES, Preprocessor, evaluate, new_model, read_features
 
 
 BLUE, ORANGE, AQUA, RED = "#257de0", "#f47230", "#00b894", "#ec4647"
@@ -402,7 +402,7 @@ def main():
         description="Buat tabel dan gambar evaluasi Logistic Regression phishing."
     )
     parser.add_argument("--data-dir", type=Path, default=root.parent / f"{root.name}-local" / "kaggle-classification")
-    parser.add_argument("--output-dir", type=Path, default=root / "output" / "LogReg")
+    parser.add_argument("--output-dir", type=Path, default=root / "output" / "Logistic Regression")
     args = parser.parse_args()
     agreement, comparison = run_evaluation(args.data_dir, args.output_dir)
     print(agreement.to_string(index=False))

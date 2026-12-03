@@ -10,8 +10,8 @@ from sklearn.linear_model import LogisticRegression as SklearnLogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold, train_test_split
 
-from src.LogReg.logistic_regression import LogisticRegression
-from src.LogReg.logreg_phishing import SENTINEL_COLUMNS, evaluate, make_submission, read_features
+from src.LogisticRegression.logistic_regression import LogisticRegression
+from src.LogisticRegression.logreg_phishing import SENTINEL_COLUMNS, evaluate, make_submission, read_features
 
 
 LAMBDAS = (10.0, 30.0, 100.0)
@@ -284,7 +284,7 @@ def main():
         description="Evaluasi dan buat submission Logistic Regression dengan encoding ambang."
     )
     parser.add_argument("--data-dir", type=Path, default=root.parent / f"{root.name}-local" / "kaggle-classification")
-    parser.add_argument("--output-dir", type=Path, default=root / "output" / "LogReg" / "threshold")
+    parser.add_argument("--output-dir", type=Path, default=root / "output" / "Logistic Regression" / "threshold")
     args = parser.parse_args()
     best, cv_results, metrics, derived = run_experiment(args.data_dir, args.output_dir)
     print(cv_results.to_string(index=False))
@@ -295,6 +295,6 @@ def main():
 
 
 if __name__ == "__main__":
-    from src.LogReg.logreg_threshold import main as run_main
+    from src.LogisticRegression.logreg_threshold import main as run_main
 
     run_main()
