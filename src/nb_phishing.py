@@ -1,11 +1,10 @@
 import os
-import pickle
 import numpy as np
 import pandas as pd
 from pathlib import Path
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold, train_test_split
-from src.nb_evaluation import compare_models, evaluate, fit_scratch, plot_validation
+from src.nb_evaluation import compare_models, evaluate, fit_scratch
 from src.nb_selection import select_features
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -98,18 +97,12 @@ def run_experiment(data_dir=DEFAULT_DATA, output_dir=DEFAULT_OUTPUT):
     prob = model.predict_proba(prep.transform(test))[:, 1]
     submission = template.assign(target=template["id"].map(pd.Series(prob, index=test["id"])))
 
+    # preprocessor ikut disimpan di dalam model supaya hasil load bisa langsung dipakai
+    model.preprocessor = prep
     model.save(output_dir / "naive_bayes.pkl")
-    with open(output_dir / "preprocessor.pkl", "wb") as file:
-        pickle.dump(prep, file)
-
-    selection = pd.DataFrame(history)
-    cv_scores.to_csv(output_dir / "cv_scores.csv", index=False)
-    selection.to_csv(output_dir / "feature_selection.csv", index=False)
-    metrics.to_csv(output_dir / "metrics.csv", index=False)
     submission.to_csv(output_dir / "submission.csv", index=False)
-    plot_validation(results, output_dir / "validation.png")
     return {"config": config, "dropped": base_prep.dropped, "selected": selected,
-            "selection": selection, "cv_scores": cv_scores, "metrics": metrics,
+            "selection": pd.DataFrame(history), "cv_scores": cv_scores, "metrics": metrics,
             "results": results, "submission": submission}
 
 

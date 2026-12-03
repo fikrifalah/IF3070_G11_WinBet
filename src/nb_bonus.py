@@ -1,5 +1,4 @@
 # Bonus: graf hubungan antar fitur dan variabel kelas.
-import pickle
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -69,12 +68,10 @@ def plot_graph(model, prep, X_train, path, top_n=15, min_corr=0.7):
 def run_bonus(data_dir=DEFAULT_DATA, output_dir=DEFAULT_OUTPUT, top_n=15, min_corr=0.7):
     output_dir = Path(output_dir)
     model = NaiveBayes.load(output_dir / "naive_bayes.pkl")
-    with open(output_dir / "preprocessor.pkl", "rb") as file:
-        prep = pickle.load(file)
+    prep = model.preprocessor
     train, _, _ = load_data(data_dir)
     table = plot_graph(model, prep, prep.transform(train), output_dir / "nb_graph.png",
                        top_n, min_corr)
-    table.to_csv(output_dir / "mutual_information.csv", index=False)
     return table
 
 if __name__ == "__main__":

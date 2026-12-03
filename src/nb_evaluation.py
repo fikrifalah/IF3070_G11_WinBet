@@ -84,7 +84,7 @@ def compare_models(train_frame, y_train, valid_frame, y_valid, config):
     }
 
 
-def plot_validation(results, path):
+def plot_validation(results):
     import matplotlib.pyplot as plt
     figure, axes = plt.subplots(1, 3, figsize=(16, 4.8))
     axes[0].plot([0, 1], [0, 1], linestyle=":", color="gray")
@@ -105,5 +105,4 @@ def plot_validation(results, path):
         ax.set(title=name, xlabel="Prediksi", ylabel="Label asli",
                xticks=[0, 1], yticks=[0, 1], xticklabels=classes, yticklabels=classes)
     figure.tight_layout()
-    figure.savefig(path, dpi=150)
-    plt.close(figure)
+    plt.show()
