@@ -1,6 +1,4 @@
 # Bonus: graf hubungan antar fitur dan variabel kelas.
-import argparse
-import os
 import pickle
 from pathlib import Path
 import numpy as np
@@ -79,17 +77,5 @@ def run_bonus(data_dir=DEFAULT_DATA, output_dir=DEFAULT_OUTPUT, top_n=15, min_co
     table.to_csv(output_dir / "mutual_information.csv", index=False)
     return table
 
-def main():
-    parser = argparse.ArgumentParser(description="Graf hubungan fitur dan kelas Naive Bayes.")
-    parser.add_argument("--data-dir", type=Path,
-                        default=Path(os.environ.get("WINBET_PHISHING_DATA", DEFAULT_DATA)))
-    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
-    parser.add_argument("--top-n", type=int, default=15, help="jumlah fitur yang digambar")
-    parser.add_argument("--min-corr", type=float, default=0.7)
-    args = parser.parse_args()
-    table = run_bonus(args.data_dir, args.output_dir, args.top_n, args.min_corr)
-    print(table.head(args.top_n).to_string(index=False))
-    print(f"Graf tersimpan di {args.output_dir / 'nb_graph.png'}")
-
 if __name__ == "__main__":
-    main()
+    run_bonus()

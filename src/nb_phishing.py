@@ -1,4 +1,3 @@
-import argparse
 import os
 import pickle
 import numpy as np
@@ -6,12 +5,13 @@ import pandas as pd
 from pathlib import Path
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold, train_test_split
-from src.naive_bayes import NaiveBayes
 from src.nb_evaluation import compare_models, evaluate, fit_scratch, plot_validation
 from src.nb_selection import select_features
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_DATA = ROOT.parent / f"{ROOT.name}-local" / "kaggle-classification"
+DEFAULT_DATA = Path(os.environ.get(
+    "WINBET_PHISHING_DATA", ROOT.parent / f"{ROOT.name}-local" / "kaggle-classification"
+))
 DEFAULT_OUTPUT = ROOT / "output" / "naive_bayes"
 SEED = 42
 
@@ -66,14 +66,7 @@ def cross_validate(frame, labels, folds):
     return pd.DataFrame(rows)
 
 
-def make_submission(test, template, prob, threshold=None):
-    target = prob if threshold is None else (prob >= threshold).astype(int)
-    by_id = pd.Series(target, index=test["id"])
-    return template.assign(target=template["id"].map(by_id))
-
-
-def run_experiment(data_dir=DEFAULT_DATA, output_dir=DEFAULT_OUTPUT, threshold=None,
-                   use_selection=True):
+def run_experiment(data_dir=DEFAULT_DATA, output_dir=DEFAULT_OUTPUT):
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     train, test, template = load_data(data_dir)
@@ -84,11 +77,11 @@ def run_experiment(data_dir=DEFAULT_DATA, output_dir=DEFAULT_OUTPUT, threshold=N
     )
     folds = list(StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED).split(train_part, y_part))
     cv_scores = cross_validate(train_part, y_part, folds)
-    config = CONFIGS[cv_scores["mean_roc_auc"].idxmax()]  # urutan baris sama dengan CONFIGS
+    config = CONFIGS[cv_scores["mean_roc_auc"].idxmax()]
 
     # forward selection memakai fold yang sama, holdout tidak ikut
     selected, history = select_features(train_part, y_part, folds, config)
-    final_config = {**config, "keep": selected} if use_selection else config
+    final_config = {**config, "keep": selected}
 
     results = compare_models(train_part, y_part, holdout, y_holdout, final_config)
     base_prep, base_model = fit_scratch(train_part, y_part, config)
@@ -103,15 +96,11 @@ def run_experiment(data_dir=DEFAULT_DATA, output_dir=DEFAULT_OUTPUT, threshold=N
     # model akhir dilatih ulang dengan seluruh data berlabel
     prep, model = fit_scratch(train, labels, final_config)
     prob = model.predict_proba(prep.transform(test))[:, 1]
-    submission = make_submission(test, template, prob, threshold)
+    submission = template.assign(target=template["id"].map(pd.Series(prob, index=test["id"])))
 
     model.save(output_dir / "naive_bayes.pkl")
     with open(output_dir / "preprocessor.pkl", "wb") as file:
         pickle.dump(prep, file)
-    restored = NaiveBayes.load(output_dir / "naive_bayes.pkl")
-    with open(output_dir / "preprocessor.pkl", "rb") as file:
-        restored_prep = pickle.load(file)
-    same = np.array_equal(restored.predict_proba(restored_prep.transform(test))[:, 1], prob)
 
     selection = pd.DataFrame(history)
     cv_scores.to_csv(output_dir / "cv_scores.csv", index=False)
@@ -121,31 +110,10 @@ def run_experiment(data_dir=DEFAULT_DATA, output_dir=DEFAULT_OUTPUT, threshold=N
     plot_validation(results, output_dir / "validation.png")
     return {"config": config, "dropped": base_prep.dropped, "selected": selected,
             "selection": selection, "cv_scores": cv_scores, "metrics": metrics,
-            "results": results, "submission": submission, "save_load_ok": same}
-
-
-def main():
-    parser = argparse.ArgumentParser(description="Eksperimen Naive Bayes untuk data phishing.")
-    parser.add_argument("--data-dir", type=Path,
-                        default=Path(os.environ.get("WINBET_PHISHING_DATA", DEFAULT_DATA)))
-    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
-    parser.add_argument("--threshold", type=float, default=None,
-                        help="isi jika submission harus berupa label 0/1")
-    parser.add_argument("--no-selection", action="store_true",
-                        help="model akhir memakai semua fitur, tanpa forward selection")
-    args = parser.parse_args()
-
-    run = run_experiment(args.data_dir, args.output_dir, args.threshold, not args.no_selection)
-    print(run["cv_scores"][["config", "mean_roc_auc", "std_roc_auc"]].to_string(index=False))
-    print(f"\nKonfigurasi terpilih: {config_name(run['config'])}")
-    print(f"Dibuang filter korelasi: {run['dropped'] or 'tidak ada'}")
-    print(f"\nForward selection memilih {len(run['selected'])} fitur:")
-    print(run["selection"].to_string(index=False))
-    print()
-    print(run["metrics"].to_string(index=False))
-    print(f"Save/load menghasilkan prediksi yang sama: {run['save_load_ok']}")
-    print(f"Hasil tersimpan di {args.output_dir}")
+            "results": results, "submission": submission}
 
 
 if __name__ == "__main__":
-    main()
+    run = run_experiment()
+    print(config_name(run["config"]), f"+ {len(run['selected'])} fitur terpilih")
+    print(run["metrics"].round(4).to_string(index=False))
