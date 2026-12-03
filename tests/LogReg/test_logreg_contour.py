@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from src.logreg_contour import RUNS, log_loss, loss_surface, make_video, trajectory
+from src.LogReg.logreg_contour import RUNS, log_loss, loss_surface, make_video, trajectory
 
 
 def _synthetic_data(rows=60):

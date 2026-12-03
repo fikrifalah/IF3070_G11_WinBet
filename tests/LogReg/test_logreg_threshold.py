@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from src.logreg_threshold import ThresholdPreprocessor, ambang
+from src.LogReg.logreg_threshold import ThresholdPreprocessor, ambang
 
 
 SETTINGS = dict(n_thresholds=6, n_derived=4, derived_thresholds=4, smoothing=5.0)

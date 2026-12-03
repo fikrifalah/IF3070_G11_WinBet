@@ -10,7 +10,7 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import StratifiedKFold, train_test_split
 
-from src.logistic_regression import LogisticRegression
+from src.LogReg.logistic_regression import LogisticRegression
 
 
 SENTINEL_COLUMNS = ("usia_domain", "durasi_registrasi_domain")
@@ -346,7 +346,7 @@ def run_experiment(data_dir, output_dir):
 
 def main():
     """Menjalankan eksperimen dari command line."""
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(
         description="Evaluasi dan buat kandidat submission Logistic Regression phishing."
     )
@@ -362,6 +362,6 @@ def main():
 
 
 if __name__ == "__main__":
-    from src.logreg_phishing import main as run_main
+    from src.LogReg.logreg_phishing import main as run_main
 
     run_main()

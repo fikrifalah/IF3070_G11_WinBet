@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 from sklearn.linear_model import LogisticRegression as SklearnLogisticRegression
 
-from src.logistic_regression import LogisticRegression
+from src.LogReg.logistic_regression import LogisticRegression
 
 
 def _synthetic_data():

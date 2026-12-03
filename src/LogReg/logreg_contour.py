@@ -13,8 +13,8 @@ import pandas as pd
 from matplotlib.animation import FFMpegWriter, FuncAnimation
 from sklearn.model_selection import train_test_split
 
-from src.logistic_regression import LogisticRegression
-from src.logreg_evaluation import AQUA, BLUE, GRID, INK, ORANGE, apply_style
+from src.LogReg.logistic_regression import LogisticRegression
+from src.LogReg.logreg_evaluation import AQUA, BLUE, GRID, INK, ORANGE, apply_style
 
 
 FEATURE = "peringkat_halaman"
@@ -126,7 +126,7 @@ def make_video(x, y, output_dir, n_steps=300, fps=30):
 
 def main():
     """Membuat video kontur dari command line."""
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(
         description="Buat video kontur log-loss dan lintasan parameter Logistic Regression."
     )

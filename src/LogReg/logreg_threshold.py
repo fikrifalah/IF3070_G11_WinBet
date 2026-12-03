@@ -10,8 +10,8 @@ from sklearn.linear_model import LogisticRegression as SklearnLogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold, train_test_split
 
-from src.logistic_regression import LogisticRegression
-from src.logreg_phishing import SENTINEL_COLUMNS, evaluate, make_submission, read_features
+from src.LogReg.logistic_regression import LogisticRegression
+from src.LogReg.logreg_phishing import SENTINEL_COLUMNS, evaluate, make_submission, read_features
 
 
 LAMBDAS = (10.0, 30.0, 100.0)
@@ -279,7 +279,7 @@ def run_experiment(data_dir, output_dir):
 
 def main():
     """Menjalankan eksperimen dari command line."""
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(
         description="Evaluasi dan buat submission Logistic Regression dengan encoding ambang."
     )
@@ -295,6 +295,6 @@ def main():
 
 
 if __name__ == "__main__":
-    from src.logreg_threshold import main as run_main
+    from src.LogReg.logreg_threshold import main as run_main
 
     run_main()

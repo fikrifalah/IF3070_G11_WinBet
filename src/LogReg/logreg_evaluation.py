@@ -15,8 +15,8 @@ from sklearn.linear_model import LogisticRegression as SklearnLogisticRegression
 from sklearn.metrics import confusion_matrix, roc_auc_score, roc_curve
 from sklearn.model_selection import train_test_split
 
-from src.logistic_regression import LogisticRegression
-from src.logreg_phishing import CANDIDATES, Preprocessor, evaluate, new_model, read_features
+from src.LogReg.logistic_regression import LogisticRegression
+from src.LogReg.logreg_phishing import CANDIDATES, Preprocessor, evaluate, new_model, read_features
 
 
 BLUE, ORANGE, AQUA, RED = "#257de0", "#f47230", "#00b894", "#ec4647"
@@ -397,7 +397,7 @@ def run_evaluation(data_dir, output_dir):
 
 def main():
     """Menjalankan evaluasi dari command line."""
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(
         description="Buat tabel dan gambar evaluasi Logistic Regression phishing."
     )
