@@ -21,3 +21,6 @@ __pycache__/
 # OS Specific
 .DS_Store
 Thumbs.db
+
+# Keluaran notebook gabungan yang dibuat saat Run All
+/output/notebook_winbet/
