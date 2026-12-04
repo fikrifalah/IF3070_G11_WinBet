@@ -53,8 +53,8 @@ Gambar dan video tersedia di `output/Logistic Regression/plots/`. Untuk membuatn
 
 | Nama | NIM | Pembagian tugas |
 |---|---|---|
-| Satria Guna Darma | 18224011 | |
-| Daniel Benaya Toar Supaath | 18224047 | |
-| Fikrifalah Muslich | 18224069 | |
-| Sirojul Firdaus | 18224095 | |
-| Haidarrozan Pramasony | 18224103 | |
+| Satria Guna Darma | 18224011 | Naive Bayes |
+| Daniel Benaya Toar Supaath | 18224047 | Notebook gabungan dan integrasi proyek |
+| Fikrifalah Muslich | 18224069 | Linear Regression dan Ridge |
+| Sirojul Firdaus | 18224095 | Logistic Regression |
+| Haidarrozan Pramasony | 18224103 | Decision Tree Learning (CART) |
