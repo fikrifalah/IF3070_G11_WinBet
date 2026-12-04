@@ -76,7 +76,7 @@ class NBPreprocessor:
         for c in self.num_columns:
             x = features[c].to_numpy(dtype=float)
             if c in self.log_columns:
-                x = np.log1p(np.clip(x, 0, None))
+                x = np.round(np.log1p(np.clip(x, 0, None)), 9)
             numeric[c] = x
         return numeric
 

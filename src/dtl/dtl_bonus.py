@@ -227,7 +227,7 @@ def run_bonus(train, output_dir, top_n=5, baseline_depth=None):
 def main():
     root = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(description="Jalankan eksperimen bonus CART phishing.")
-    parser.add_argument("--data-dir", type=Path, default=root.parent / f"{root.name}-local" / "kaggle-classification")
+    parser.add_argument("--data-dir", type=Path, default=root / "src" / "data" / "classification")
     parser.add_argument("--output-dir", type=Path, default=root / "output" / "DTL")
     parser.add_argument("--top-n", type=int, default=5, help="Jumlah maksimum split yang digambar")
     args = parser.parse_args()

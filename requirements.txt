@@ -15,7 +15,7 @@ scikit-learn==1.8.0
 notebook>=7.0.0
 ipykernel>=6.29.0
 
-# Runtime and supporting experiments
+# Notebook execution and visualizations
 threadpoolctl==3.6.0
 plotly>=5.0.0
 imageio-ffmpeg>=0.5.0

@@ -4,12 +4,13 @@ import pandas as pd
 from pathlib import Path
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold, train_test_split
+from naive_bayes import NaiveBayes
 from nb_evaluation import compare_models, evaluate, fit_scratch
 from nb_selection import select_features
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-DEFAULT_DATA = Path(os.environ.get("WINBET_PHISHING_DATA", HERE))
+DEFAULT_DATA = Path(os.environ.get("WINBET_PHISHING_DATA", ROOT / "src" / "data" / "classification"))
 DEFAULT_OUTPUT = ROOT / "output" / "Naive Bayes"
 SEED = 42
 
@@ -94,11 +95,16 @@ def run_experiment(data_dir=DEFAULT_DATA, output_dir=DEFAULT_OUTPUT):
     # model akhir dilatih ulang dengan seluruh data berlabel
     prep, model = fit_scratch(train, labels, final_config)
     prob = model.predict_proba(prep.transform(test))[:, 1]
+    assert template["id"].is_unique and test["id"].is_unique and set(template["id"]) == set(test["id"])
     submission = template.assign(target=template["id"].map(pd.Series(prob, index=test["id"])))
+    assert submission["target"].between(0, 1).all()
 
     # preprocessor ikut disimpan di dalam model supaya hasil load bisa langsung dipakai
     model.preprocessor = prep
     model.save(output_dir / "naive_bayes.pkl")
+    restored = NaiveBayes.load(output_dir / "naive_bayes.pkl")
+    reloaded = pd.Series(restored.predict_proba(restored.preprocessor.transform(test))[:, 1], index=test["id"])
+    assert np.array_equal(reloaded.loc[submission["id"]].to_numpy(), submission["target"].to_numpy())
     submission.to_csv(output_dir / "submission.csv", index=False)
     return {"config": config, "dropped": base_prep.dropped, "selected": selected,
             "selection": pd.DataFrame(history), "cv_scores": cv_scores, "metrics": metrics,

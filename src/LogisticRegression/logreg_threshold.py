@@ -283,7 +283,7 @@ def main():
     parser = argparse.ArgumentParser(
         description="Evaluasi dan buat submission Logistic Regression dengan encoding ambang."
     )
-    parser.add_argument("--data-dir", type=Path, default=root.parent / f"{root.name}-local" / "kaggle-classification")
+    parser.add_argument("--data-dir", type=Path, default=root / "src" / "data" / "classification")
     parser.add_argument("--output-dir", type=Path, default=root / "output" / "Logistic Regression" / "threshold")
     args = parser.parse_args()
     best, cv_results, metrics, derived = run_experiment(args.data_dir, args.output_dir)
