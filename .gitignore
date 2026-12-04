@@ -22,5 +22,7 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# Keluaran notebook gabungan yang dibuat saat Run All
-/output/notebook_winbet/
+# Keluaran Run All dibuat ulang secara lokal; simpan hanya dua CSV final.
+/output/notebook_winbet/*
+!/output/notebook_winbet/submission_classification.csv
+!/output/notebook_winbet/submission_regression.csv

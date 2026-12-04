@@ -13,7 +13,8 @@ Tugas Besar II IF3070 Kelompok 11 mencakup klasifikasi situs phishing dan regres
 | `src/Linear Regression/` | Linear Regression, pipeline Ridge, dan notebook pendukung |
 | `src/data/classification/` | `train.csv`, `test.csv`, dan `sample_submission.csv` untuk klasifikasi |
 | `src/data/regression/` | `train.csv`, `test.csv`, dan `sample_submission.csv` untuk regresi |
-| `output/` | Hasil eksperimen dan berkas model |
+| `output/` | Hasil eksperimen tiap algoritma dan dua CSV final di `notebook_winbet/` |
+| `submitted_classification.csv`, `submitted_regression.csv` | CSV pengajuan Kaggle yang dipakai untuk verifikasi |
 | `docs/` | Tempat laporan akhir dalam format PDF |
 | `tests/` | Pengujian implementasi |
 
@@ -28,7 +29,9 @@ Tugas Besar II IF3070 Kelompok 11 mencakup klasifikasi situs phishing dan regres
    ```
 
 3. Buka [notebook gabungan](IF3070_G11_WinBet_Notebook.ipynb), pilih kernel Python dari `.venv`, lalu klik **Run All**. Notebook membaca kedua dataset dari `src/data/`.
-4. Buka `output/notebook_winbet/` untuk melihat metrik dan CSV hasil eksekusi. Dua berkas utama ialah `submission_classification.csv` untuk kompetisi phishing dan `submission_regression.csv` untuk kompetisi rating pemain.
+4. Buka `output/notebook_winbet/` untuk melihat hasil eksekusi. Notebook melatih ulang Logistic Regression threshold dengan λ = 30 dan Ridge berbasis posisi, lalu membandingkan kedua CSV final dengan `submitted_classification.csv` dan `submitted_regression.csv` di root.
+
+Git melacak `submission_classification.csv` dan `submission_regression.csv` di `output/notebook_winbet/` agar CSV final tersedia di repo. Metrik, grafik, dan model tambahan di folder tersebut dibuat kembali saat **Run All** dan dikecualikan dari Git untuk menghindari duplikasi. Folder output tiap algoritma tetap menyimpan artefak eksperimen tim.
 
 ## Uji implementasi
 
@@ -48,10 +51,10 @@ Gambar dan video tersedia di `output/Logistic Regression/plots/`. Untuk membuatn
 
 ## Pembagian tugas
 
-| Anggota atau akun GitHub | Pekerjaan |
-|---|---|
-| `Oxanovijk` | Decision Tree Learning (CART) |
-| Sirojul Firdaus | Logistic Regression |
-| `astebern` | Naive Bayes |
-| Fikrifalah Muslich | Linear Regression dan Ridge |
-| Daniel Benaya Toar Supaath | Notebook gabungan dan integrasi proyek |
+| Nama | NIM | Pembagian tugas |
+|---|---|---|
+| Satria Guna Darma | 18224011 | |
+| Daniel Benaya Toar Supaath | 18224047 | |
+| Fikrifalah Muslich | 18224069 | |
+| Sirojul Firdaus | 18224095 | |
+| Haidarrozan Pramasony | 18224103 | |
